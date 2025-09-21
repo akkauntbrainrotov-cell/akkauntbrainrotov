@@ -1,0 +1,993 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Гопник Simulator 2000</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+            font-family: 'Arial', sans-serif;
+        }
+        body {
+            background: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%);
+            color: white;
+            min-height: 100vh;
+            padding: 10px;
+            touch-action: manipulation;
+        }
+        .container {
+            max-width: 100%;
+            margin: 0 auto;
+        }
+        .header {
+            text-align: center;
+            padding: 10px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 10px;
+            margin-bottom: 10px;
+            border: 2px solid #e74c3c;
+        }
+        h1 {
+            color: #e74c3c;
+            font-size: 20px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+        }
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+        .stat {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 10px;
+            border-radius: 8px;
+            text-align: center;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        .stat-value {
+            font-size: 18px;
+            font-weight: bold;
+            color: #f39c12;
+        }
+        .inventory {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 10px;
+            border-radius: 10px;
+            margin-bottom: 10px;
+            max-height: 150px;
+            overflow-y: auto;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        .inventory-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 5px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        .actions {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+        .btn {
+            padding: 12px 8px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s;
+            background: linear-gradient(135deg, #e74c3c, #c0392b);
+            color: white;
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.5);
+        }
+        .btn:active {
+            transform: scale(0.95);
+        }
+        .btn-green {
+            background: linear-gradient(135deg, #27ae60, #229954);
+        }
+        .btn-blue {
+            background: linear-gradient(135deg, #3498db, #2980b9);
+        }
+        .btn-orange {
+            background: linear-gradient(135deg, #f39c12, #e67e22);
+        }
+        .btn-purple {
+            background: linear-gradient(135deg, #9b59b6, #8e44ad);
+        }
+        .events {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 10px;
+            border-radius: 10px;
+            height: 120px;
+            overflow-y: auto;
+            margin-bottom: 10px;
+            border: 1px solid #f39c12;
+        }
+        .event {
+            margin: 5px 0;
+            padding: 5px;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+        .event-good {
+            background: rgba(39, 174, 96, 0.2);
+            border-left: 3px solid #27ae60;
+        }
+        .event-bad {
+            background: rgba(231, 76, 60, 0.2);
+            border-left: 3px solid #e74c3c;
+        }
+        .event-neutral {
+            background: rgba(52, 152, 219, 0.2);
+            border-left: 3px solid #3498db;
+        }
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        .modal-content {
+            background: rgba(44, 62, 80, 0.95);
+            padding: 20px;
+            border-radius: 15px;
+            width: 90%;
+            max-width: 400px;
+            max-height: 80vh;
+            overflow-y: auto;
+            border: 3px solid #e74c3c;
+        }
+        .shop-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+            margin: 5px 0;
+        }
+        .hidden {
+            display: none;
+        }
+        .location {
+            text-align: center;
+            padding: 8px;
+            background: rgba(243, 156, 18, 0.3);
+            border-radius: 8px;
+            margin-bottom: 10px;
+            font-weight: bold;
+        }
+        .progress-bar {
+            width: 100%;
+            height: 15px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 8px;
+            margin: 5px 0;
+            overflow: hidden;
+        }
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #e74c3c, #f39c12);
+            border-radius: 8px;
+            transition: width 0.3s;
+        }
+        
+        /* Новые стили для улучшений */
+        .tabs {
+            display: flex;
+            margin-bottom: 10px;
+            overflow-x: auto;
+            width: 100%;
+        }
+        .tab {
+            padding: 10px 15px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 8px 8px 0 0;
+            margin-right: 5px;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+        .tab.active {
+            background: rgba(0, 0, 0, 0.5);
+            font-weight: bold;
+        }
+        .tab-content {
+            display: none;
+        }
+        .tab-content.active {
+            display: block;
+        }
+        .skills-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin-top: 10px;
+        }
+        .skill-item {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 10px;
+            border-radius: 10px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .skill-item:hover {
+            transform: translateY(-2px);
+        }
+        .skill-item.disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        .skill-icon {
+            font-size: 24px;
+            margin-bottom: 5px;
+        }
+        .skill-name {
+            font-weight: bold;
+            font-size: 14px;
+        }
+        .skill-cost {
+            font-size: 12px;
+            color: #f39c12;
+            margin-top: 5px;
+        }
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin-top: 10px;
+        }
+        .stat-card {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 10px;
+            border-radius: 10px;
+            text-align: center;
+        }
+        .stat-card-value {
+            font-size: 18px;
+            font-weight: bold;
+            color: #f39c12;
+        }
+        .stat-card-label {
+            font-size: 12px;
+            opacity: 0.8;
+        }
+        .upgrade-notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.8);
+            color: white;
+            padding: 10px 15px;
+            border-radius: 10px;
+            z-index: 1001;
+            animation: slideIn 0.3s ease;
+        }
+        @keyframes slideIn {
+            from { transform: translateX(100px); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="tabs">
+            <div class="tab active" data-tab="main">Основное</div>
+            <div class="tab" data-tab="skills">Навыки</div>
+            <div class="tab" data-tab="stats">Статистика</div>
+        </div>
+        
+        <div class="tab-content active" id="main-tab">
+            <div class="header">
+                <h1>🐺 Гопник Simulator 2000</h1>
+                <div class="location" id="location">📍 Двор</div>
+            </div>
+
+            <div class="stats">
+                <div class="stat">💪 Здоровье <div class="stat-value" id="health">100</div></div>
+                <div class="stat">💰 Деньги <div class="stat-value" id="money">50</div></div>
+                <div class="stat">🍖 Еда <div class="stat-value" id="food">80</div></div>
+                <div class="stat">💧 Вода <div class="stat-value" id="water">80</div></div>
+                <div class="stat">🎒 Вещи <div class="stat-value" id="items">0/20</div></div>
+                <div class="stat">👮‍♂️ Полиция <div class="stat-value" id="police">0%</div></div>
+            </div>
+
+            <div class="progress-bar">
+                <div class="progress-fill" id="respect-bar" style="width: 10%;"></div>
+            </div>
+            <div style="text-align: center; margin-bottom: 10px;">🫡 Уважение: <span id="respect">10</span>/100</div>
+
+            <div class="inventory" id="inventory">
+                <div class="inventory-item">📱 Телефон (база)</div>
+                <div class="inventory-item">👕 Футболка (одежда)</div>
+            </div>
+
+            <div class="actions">
+                <button class="btn" onclick="action('street')">🏢 Улица</button>
+                <button class="btn" onclick="action('mall')">🛒 ТЦ</button>
+                <button class="btn btn-green" onclick="action('eat')">🍖 Поесть</button>
+                <button class="btn btn-blue" onclick="action('drink')">💧 Пить</button>
+                <button class="btn" onclick="action('fight')">👊 Драка</button>
+                <button class="btn btn-orange" onclick="action('rob')">💰 Отжать бабки</button>
+                <button class="btn btn-purple" onclick="showShop()">🏪 Магазин</button>
+                <button class="btn" onclick="action('gang')">🐺 Банда</button>
+            </div>
+
+            <div class="events" id="events">
+                <div class="event event-neutral">🎮 Добро пожаловать в 2000-е! Ты гопник из двора.</div>
+            </div>
+        </div>
+        
+        <div class="tab-content" id="skills-tab">
+            <h2>🎯 Навыки гопника</h2>
+            <p>Прокачивай навыки, чтобы стать настоящим авторитетом!</p>
+            <div class="skills-grid" id="skills-grid">
+                <!-- Навыки будут заполнены через JavaScript -->
+            </div>
+        </div>
+        
+        <div class="tab-content" id="stats-tab">
+            <h2>📊 Статистика</h2>
+            <p>Твои уличные показатели:</p>
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-card-label">Всего отжато денег</div>
+                    <div class="stat-card-value" id="total-money">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-card-label">Выиграно драк</div>
+                    <div class="stat-card-value" id="total-fights">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-card-label">Поймано ментами</div>
+                    <div class="stat-card-value" id="total-caught">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-card-label">Дней на районе</div>
+                    <div class="stat-card-value" id="total-days">0</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Модальные окна -->
+    <div id="shop-modal" class="modal hidden">
+        <div class="modal-content">
+            <h2>🏪 Магазин у Чеха</h2>
+            <div id="shop-items">
+                <div class="shop-item">
+                    <span>🍞 Хлеб (+20 еды)</span>
+                    <span>10 руб <button class="btn" onclick="buyItem('bread')">Купить</button></span>
+                </div>
+                <div class="shop-item">
+                    <span>💧 Вода (+30 воды)</span>
+                    <span>15 руб <button class="btn" onclick="buyItem('water')">Купить</button></span>
+                </div>
+                <div class="shop-item">
+                    <span>🥫 Тушёнка (+40 еды)</span>
+                    <span>30 руб <button class="btn" onclick="buyItem('stew')">Купить</button></span>
+                </div>
+                <div class="shop-item">
+                    <span>👖 Штаны Adibas</span>
+                    <span>100 руб <button class="btn" onclick="buyItem('pants')">Купить</button></span>
+                </div>
+                <div class="shop-item">
+                    <span>🥾 Кросы Nikeke</span>
+                    <span>200 руб <button class="btn" onclick="buyItem('shoes')">Купить</button></span>
+                </div>
+                <div class="shop-item">
+                    <span>🔪 Нож</span>
+                    <span>150 руб <button class="btn" onclick="buyItem('knife')">Купить</button></span>
+                </div>
+                <div class="shop-item">
+                    <span>📼 Кассета с трунями</span>
+                    <span>50 руб <button class="btn" onclick="buyItem('cassette')">Купить</button></span>
+                </div>
+                <div class="shop-item">
+                    <span>📱 Nokia 3310</span>
+                    <span>500 руб <button class="btn" onclick="buyItem('nokia')">Купить</button></span>
+                </div>
+            </div>
+            <button class="btn" style="margin-top: 15px; width: 100%;" onclick="hideShop()">Закрыть</button>
+        </div>
+    </div>
+
+    <div id="fight-modal" class="modal hidden">
+        <div class="modal-content">
+            <h2>👊 Драка с гопниками</h2>
+            <p id="fight-text">Подготовься к бою!</p>
+            <div class="progress-bar">
+                <div class="progress-fill" id="enemy-health-bar" style="width: 100%;"></div>
+            </div>
+            <div style="text-align: center; margin: 10px 0;">
+                Враг: <span id="enemy-health">100</span>/100 HP
+            </div>
+            <button class="btn" onclick="fightAction('punch')">👊 Удар</button>
+            <button class="btn btn-green" onclick="fightAction('block')">🛡️ Блок</button>
+            <button class="btn btn-blue" onclick="useItemInFight()">🎒 Исп. предмет</button>
+            <button class="btn btn-red" onclick="runAway()">🏃 Сбежать</button>
+        </div>
+    </div>
+
+    <div id="game-over-modal" class="modal hidden">
+        <div class="modal-content">
+            <h2>💀 Игра Окончена</h2>
+            <p id="game-over-text"></p>
+            <button class="btn" onclick="resetGame()">🔄 Начать заново</button>
+        </div>
+    </div>
+
+    <div id="upgrade-notification" class="upgrade-notification hidden"></div>
+
+    <script>
+        // Игровые переменные
+        let player = {
+            health: 100,
+            money: 50,
+            food: 80,
+            water: 80,
+            respect: 10,
+            police: 0,
+            inventory: ['телефон', 'футболка'],
+            location: 'двор',
+            skills: [],
+            stats: {
+                totalMoney: 0,
+                totalFights: 0,
+                wins: 0,
+                losses: 0,
+                caught: 0,
+                days: 0
+            }
+        };
+
+        // Навыки
+        const skills = [
+            {
+                id: 'strong_punch',
+                name: 'Сильный удар',
+                icon: '👊',
+                cost: 100,
+                description: 'Увеличивает урон в драках на 30%',
+                owned: false
+            },
+            {
+                id: 'stealth',
+                name: 'Скрытность',
+                icon: '🥷',
+                cost: 150,
+                description: 'Уменьшает внимание полиции на 20%',
+                owned: false
+            },
+            {
+                id: 'negotiation',
+                name: 'Переговоры',
+                icon: '🗣️',
+                cost: 200,
+                description: 'Увеличивает доход от отжима на 25%',
+                owned: false
+            },
+            {
+                id: 'endurance',
+                name: 'Выносливость',
+                icon: '💪',
+                cost: 120,
+                description: 'Уменьшает потерю еды и воды на 30%',
+                owned: false
+            }
+        ];
+
+        let currentEnemy = null;
+        let gameInterval;
+        let currentDay = 1;
+
+        // Инициализация игры
+        function initGame() {
+            updateUI();
+            addEvent('🎮 Ты вышел из подъезда. Пора наводить шороху!', 'neutral');
+            
+            gameInterval = setInterval(() => {
+                player.food -= 2;
+                player.water -= 3;
+                
+                if (player.food <= 0 || player.water <= 0) {
+                    player.health -= 5;
+                    addEvent('💀 Голод и жажда убивают тебя...', 'bad');
+                }
+                
+                if (player.police > 0) {
+                    player.police -= 1;
+                }
+                
+                if (player.health <= 0) {
+                    gameOver('Ты умер от голода, жажды или ран...');
+                }
+                
+                // Случайные события
+                if (Math.random() < 0.1) {
+                    const events = [
+                        { text: '🚔 Менты патрулируют район! Будь осторожен.', type: 'bad' },
+                        { text: '🎉 Твой кореш принёс тебе пива! +20 к настроению.', type: 'good' },
+                        { text: '🌧️ Начался дождь. Придётся сидеть в подъезде.', type: 'neutral' },
+                        { text: '💰 Ты нашёл на асфальте 50 рублей!', type: 'good', action: () => player.money += 50 }
+                    ];
+                    
+                    const event = events[Math.floor(Math.random() * events.length)];
+                    addEvent(event.text, event.type);
+                    if (event.action) event.action();
+                }
+                
+                updateUI();
+            }, 5000);
+        }
+
+        // Обновление интерфейса
+        function updateUI() {
+            document.getElementById('health').textContent = player.health;
+            document.getElementById('money').textContent = player.money;
+            document.getElementById('food').textContent = player.food;
+            document.getElementById('water').textContent = player.water;
+            document.getElementById('items').textContent = player.inventory.length + '/20';
+            document.getElementById('police').textContent = player.police + '%';
+            document.getElementById('respect').textContent = player.respect;
+            document.getElementById('respect-bar').style.width = player.respect + '%';
+            document.getElementById('location').textContent = '📍 ' + getLocationName(player.location);
+            
+            document.getElementById('total-money').textContent = player.stats.totalMoney;
+            document.getElementById('total-fights').textContent = player.stats.wins;
+            document.getElementById('total-caught').textContent = player.stats.caught;
+            document.getElementById('total-days').textContent = player.stats.days;
+            
+            // Обновление инвентаря
+            const inventoryEl = document.getElementById('inventory');
+            inventoryEl.innerHTML = '';
+            player.inventory.forEach(item => {
+                const div = document.createElement('div');
+                div.className = 'inventory-item';
+                div.textContent = getItemEmoji(item) + ' ' + item;
+                inventoryEl.appendChild(div);
+            });
+            
+            // Обновление навыков
+            updateSkillsTab();
+        }
+        
+        // Обновление вкладки навыков
+        function updateSkillsTab() {
+            const skillsGrid = document.getElementById('skills-grid');
+            skillsGrid.innerHTML = '';
+            
+            skills.forEach(skill => {
+                const skillElement = document.createElement('div');
+                skillElement.className = `skill-item ${player.money < skill.cost || skill.owned ? 'disabled' : ''}`;
+                skillElement.innerHTML = `
+                    <div class="skill-icon">${skill.icon}</div>
+                    <div class="skill-name">${skill.name}</div>
+                    <div class="skill-cost">${skill.cost}₽</div>
+                    ${skill.owned ? '<div>Куплено</div>' : ''}
+                `;
+                
+                if (!skill.owned) {
+                    skillElement.addEventListener('click', () => {
+                        if (player.money >= skill.cost) {
+                            buySkill(skill);
+                        }
+                    });
+                }
+                
+                skillsGrid.appendChild(skillElement);
+            });
+        }
+        
+        // Покупка навыка
+        function buySkill(skill) {
+            if (player.money >= skill.cost && !skill.owned) {
+                player.money -= skill.cost;
+                skill.owned = true;
+                player.skills.push(skill.id);
+                showUpgradeNotification(`🎉 Куплено улучшение: ${skill.name}`);
+                updateUI();
+            }
+        }
+        
+        // Показать уведомление об улучшении
+        function showUpgradeNotification(message) {
+            const notification = document.getElementById('upgrade-notification');
+            notification.textContent = message;
+            notification.classList.remove('hidden');
+            
+            setTimeout(() => {
+                notification.classList.add('hidden');
+            }, 3000);
+        }
+
+        // Действия игрока
+        function action(type) {
+            if (player.health <= 0) return;
+            
+            switch(type) {
+                case 'street':
+                    player.location = 'street';
+                    addEvent('🏢 Ты на улице. Можно найти лохов.', 'neutral');
+                    break;
+                    
+                case 'mall':
+                    player.location = 'mall';
+                    addEvent('🛒 Ты в ТЦ. Богатые лохи тут.', 'neutral');
+                    break;
+                    
+                case 'eat':
+                    if (player.food < 100) {
+                        player.food += 20;
+                        addEvent('🍖 Ты поел тушёнки с горохом.', 'good');
+                    } else {
+                        addEvent('🤢 Ты и так сытый.', 'neutral');
+                    }
+                    break;
+                    
+                case 'drink':
+                    if (player.water < 100) {
+                        player.water += 30;
+                        addEvent('💧 Ты попил воды из подвала.', 'good');
+                    } else {
+                        addEvent('💦 Ты и так не хочешь пить.', 'neutral');
+                    }
+                    break;
+                    
+                case 'fight':
+                    startFight();
+                    break;
+                    
+                case 'rob':
+                    attemptRobbery();
+                    break;
+                    
+                case 'gang':
+                    gangAction();
+                    break;
+            }
+            
+            updateUI();
+        }
+
+        // Попытка ограбления
+        function attemptRobbery() {
+            const successChance = 60 + (player.respect / 2);
+            const isSuccess = Math.random() * 100 < successChance;
+            
+            if (isSuccess) {
+                let money = Math.floor(Math.random() * 100) + 20;
+                
+                // Учет навыка переговоров
+                if (player.skills.includes('negotiation')) {
+                    money = Math.floor(money * 1.25);
+                }
+                
+                player.money += money;
+                player.stats.totalMoney += money;
+                player.respect += 2;
+                player.police += player.skills.includes('stealth') ? 8 : 10;
+                addEvent('💰 Ты отжал ' + money + ' руб у лоха!', 'good');
+            } else {
+                player.health -= 15;
+                player.police += player.skills.includes('stealth') ? 16 : 20;
+                player.stats.caught++;
+                addEvent('💥 Тебя наказали и вызвали мусоров!', 'bad');
+            }
+            
+            if (player.police >= 100) {
+                gameOver('Менты поймали тебя и посадили на зону...');
+            }
+            
+            updateUI();
+        }
+
+        // Действия с бандой
+        function gangAction() {
+            if (player.respect < 30) {
+                addEvent('🐺 Тебя не принимают в банду. Мало уважения.', 'bad');
+                return;
+            }
+            
+            const actions = [
+                { text: '🤑 Ограбить банкомат', money: 200, police: 30, risk: 40 },
+                { text: '🏪 Развести лохов в ТЦ', money: 100, police: 20, risk: 30 },
+                { text: '🚗 Угон тачки', money: 300, police: 50, risk: 60 }
+            ];
+            
+            const action = actions[Math.floor(Math.random() * actions.length)];
+            const success = Math.random() * 100 > action.risk;
+            
+            if (success) {
+                player.money += action.money;
+                player.stats.totalMoney += action.money;
+                player.respect += 5;
+                player.police += action.police;
+                addEvent(action.text + ' - Успех! +' + action.money + ' руб', 'good');
+            } else {
+                player.health -= 25;
+                player.police += action.police + 20;
+                player.stats.caught++;
+                addEvent(action.text + ' - Провал! Менты на хвосте!', 'bad');
+            }
+            
+            updateUI();
+        }
+
+        // Начать драку
+        function startFight() {
+            const enemies = [
+                { name: '💀 Гопник с соседнего двора', health: 60, damage: 15 },
+                { name: '🥷 Скинхед', health: 80, damage: 20 },
+                { name: '🐺 Авторитет из банды', health: 100, damage: 25 }
+            ];
+            
+            currentEnemy = enemies[Math.floor(Math.random() * enemies.length)];
+            document.getElementById('fight-text').textContent = 'Ты встретил: ' + currentEnemy.name;
+            document.getElementById('enemy-health').textContent = currentEnemy.health;
+            document.getElementById('enemy-health-bar').style.width = '100%';
+            document.getElementById('fight-modal').classList.remove('hidden');
+            
+            player.stats.totalFights++;
+        }
+
+        // Действия в драке
+        function fightAction(action) {
+            if (!currentEnemy) return;
+            
+            // Действие игрока
+            if (action === 'punch') {
+                let damage = Math.floor(Math.random() * 20) + 10;
+                
+                // Учет навыка сильного удара
+                if (player.skills.includes('strong_punch')) {
+                    damage = Math.floor(damage * 1.3);
+                }
+                
+                currentEnemy.health -= damage;
+                addEvent('👊 Ты ударил врага на ' + damage + ' урона!', 'good');
+            } else if (action === 'block') {
+                addEvent('🛡️ Ты блокировал удар!', 'neutral');
+            }
+            
+            // Ответ врага
+            if (currentEnemy.health > 0) {
+                const enemyDamage = Math.floor(Math.random() * currentEnemy.damage) + 5;
+                player.health -= enemyDamage;
+                addEvent('💥 Враг ударил тебя на ' + enemyDamage + ' урона!', 'bad');
+            }
+            
+            // Обновление интерфейса боя
+            document.getElementById('enemy-health').textContent = Math.max(0, currentEnemy.health);
+            document.getElementById('enemy-health-bar').style.width = Math.max(0, currentEnemy.health) + '%';
+            
+            // Проверка окончания боя
+            if (currentEnemy.health <= 0) {
+                const reward = Math.floor(Math.random() * 100) + 50;
+                player.money += reward;
+                player.stats.totalMoney += reward;
+                player.respect += 10;
+                player.stats.wins++;
+                addEvent('🎉 Ты победил! Получил ' + reward + ' руб и уважение!', 'good');
+                document.getElementById('fight-modal').classList.add('hidden');
+            }
+            
+            if (player.health <= 0) {
+                player.stats.losses++;
+                gameOver('Тебя избили насмерть в драке...');
+            }
+            
+            updateUI();
+        }
+        
+        // Использовать предмет в драке
+        function useItemInFight() {
+            if (player.inventory.includes('нож')) {
+                currentEnemy.health -= 40;
+                addEvent('🔪 Ты ударил врага ножом! -40 HP', 'good');
+                
+                // Обновление интерфейса боя
+                document.getElementById('enemy-health').textContent = Math.max(0, currentEnemy.health);
+                document.getElementById('enemy-health-bar').style.width = Math.max(0, currentEnemy.health) + '%';
+                
+                if (currentEnemy.health <= 0) {
+                    const reward = Math.floor(Math.random() * 100) + 50;
+                    player.money += reward;
+                    player.stats.totalMoney += reward;
+                    player.respect += 10;
+                    player.stats.wins++;
+                    addEvent('🎉 Ты победил! Получил ' + reward + ' руб и уважение!', 'good');
+                    document.getElementById('fight-modal').classList.add('hidden');
+                }
+            } else {
+                addEvent('🎒 У тебя нет предметов для использования в драке!', 'bad');
+            }
+            
+            updateUI();
+        }
+
+        // Сбежать из драки
+        function runAway() {
+            const success = Math.random() > 0.3;
+            if (success) {
+                addEvent('🏃 Ты сбежал с позором...', 'bad');
+                player.respect -= 5;
+            } else {
+                const damage = Math.floor(Math.random() * 30) + 10;
+                player.health -= damage;
+                addEvent('💥 Тебя догнали и избили! -' + damage + ' HP', 'bad');
+            }
+            document.getElementById('fight-modal').classList.add('hidden');
+            updateUI();
+        }
+
+        // Магазин
+        function showShop() {
+            document.getElementById('shop-modal').classList.remove('hidden');
+        }
+
+        function hideShop() {
+            document.getElementById('shop-modal').classList.add('hidden');
+        }
+
+        function buyItem(item) {
+            const prices = {
+                'bread': 10,
+                'water': 15,
+                'stew': 30,
+                'pants': 100,
+                'shoes': 200,
+                'knife': 150,
+                'cassette': 50,
+                'nokia': 500
+            };
+            
+            if (player.money >= prices[item]) {
+                player.money -= prices[item];
+                
+                switch(item) {
+                    case 'bread':
+                        player.food += 20;
+                        addEvent('🍞 Ты купил хлеб. +20 еды', 'good');
+                        break;
+                    case 'water':
+                        player.water += 30;
+                        addEvent('💧 Ты купил воду. +30 воды', 'good');
+                        break;
+                    case 'stew':
+                        player.food += 40;
+                        addEvent('🥫 Ты купил тушёнку. +40 еды', 'good');
+                        break;
+                    case 'pants':
+                        player.inventory.push('штаны adibas');
+                        player.respect += 5;
+                        addEvent('👖 Ты купил штаны Adibas! +5 уважения', 'good');
+                        break;
+                    case 'shoes':
+                        player.inventory.push('кросы nikeke');
+                        player.respect += 10;
+                        addEvent('🥾 Ты купил кросы Nikeke! +10 уважения', 'good');
+                        break;
+                    case 'knife':
+                        player.inventory.push('нож');
+                        player.respect += 8;
+                        addEvent('🔪 Ты купил нож! +8 уважения', 'good');
+                        break;
+                    case 'cassette':
+                        player.inventory.push('кассета с трунями');
+                        addEvent('📼 Ты купил кассету с трунями!', 'good');
+                        break;
+                    case 'nokia':
+                        player.inventory.push('nokia 3310');
+                        player.respect += 15;
+                        addEvent('📱 Ты купил Nokia 3310! +15 уважения', 'good');
+                        break;
+                }
+                
+                updateUI();
+            } else {
+                addEvent('💸 Не хватает бабок на покупку!', 'bad');
+            }
+        }
+
+        // Добавить событие в лог
+        function addEvent(text, type) {
+            const events = document.getElementById('events');
+            const event = document.createElement('div');
+            event.className = 'event event-' + type;
+            event.textContent = text;
+            events.appendChild(event);
+            events.scrollTop = events.scrollHeight;
+        }
+
+        // Конец игры
+        function gameOver(reason) {
+            clearInterval(gameInterval);
+            document.getElementById('game-over-text').textContent = reason;
+            document.getElementById('game-over-modal').classList.remove('hidden');
+        }
+
+        // Сброс игры
+        function resetGame() {
+            player = {
+                health: 100,
+                money: 50,
+                food: 80,
+                water: 80,
+                respect: 10,
+                police: 0,
+                inventory: ['телефон', 'футболка'],
+                location: 'двор',
+                skills: [],
+                stats: {
+                    totalMoney: 0,
+                    totalFights: 0,
+                    wins: 0,
+                    losses: 0,
+                    caught: 0,
+                    days: 0
+                }
+            };
+            
+            // Сброс навыков
+            skills.forEach(skill => skill.owned = false);
+            
+            document.getElementById('game-over-modal').classList.add('hidden');
+            document.getElementById('events').innerHTML = '';
+            addEvent('🎮 Игра началась заново!', 'neutral');
+            initGame();
+        }
+
+        // Вспомогательные функции
+        function getLocationName(location) {
+            const locations = {
+                'двор': 'Двор',
+                'street': 'Улица',
+                'mall': 'ТЦ'
+            };
+            return locations[location] || location;
+        }
+
+        function getItemEmoji(item) {
+            const emojis = {
+                'телефон': '📱',
+                'футболка': '👕',
+                'штаны adibas': '👖',
+                'кросы nikeke': '🥾',
+                'нож': '🔪',
+                'кассета с трунями': '📼',
+                'nokia 3310': '📱'
+            };
+            return emojis[item] || '📦';
+        }
+
+        // Обработчики вкладок
+        document.querySelectorAll('.tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                // Убираем активный класс у всех вкладок
+                document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+                
+                // Добавляем активный класс к выбранной вкладке
+                tab.classList.add('active');
+                document.getElementById(`${tab.dataset.tab}-tab`).classList.add('active');
+            });
+        });
+
+        // Запуск игры
+        window.onload = initGame;
+    </script>
+</body>
+</html>
